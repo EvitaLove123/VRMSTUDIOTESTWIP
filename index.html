@@ -43,15 +43,6 @@ select{width:100%}
 <div class="r"><button id="mm" onclick="toggleMulti()">Chọn nhiều: tắt</button><button onclick="selAll('mesh')">Tất cả mesh</button><button onclick="selAll('bone')">Tất cả xương</button><button onclick="selectObj(base)">Cả model</button></div>
 <div id="oi" class="m">Chạm vào model hoặc một dòng để chọn.</div>
 <div class="r"><button onclick="resetT()">Reset transform</button><button onclick="selectObj(null)">Bỏ chọn</button></div>
-<div class="sm-panel">
-<h4>Static Mesh Transform</h4>
-<div class="m">Chọn mesh tĩnh (không có skin) trong Outliner hoặc viewport. Chỉnh transform riêng mà không cần gắn xương.</div>
-
-<div class="r"><label>Rotation ° X / Y / Z</label><input id="srx" type="number" step="1" value="0"><input id="sry" type="number" step="1" value="0"><input id="srz" type="number" step="1" value="0"></div>
-<div class="r"><label>Scale X / Y / Z</label><input id="ssx" type="number" step="0.01" value="1"><input id="ssy" type="number" step="0.01" value="1"><input id="ssz" type="number" step="0.01" value="1"></div>
-<div class="r"><button class="b" onclick="setStaticTransform()">Apply Transform</button><button onclick="syncStaticTransform()">Đọc transform</button><button onclick="bakeStaticTransform()">Bake vào geometry</button></div>
-<div class="m">Bake chỉ áp dụng cho mesh tĩnh. Morph target được giữ; mesh có skin hoặc bone sẽ bị từ chối.</div>
-</div>
 <div class="r"><input type="text" id="rn" placeholder="Tên mới" style="flex:1"><button onclick="renameSel()">Đổi tên</button></div>
 <div class="r"><button onclick="delMulti()">Xóa đã chọn</button><button onclick="delBranch()">Xóa cả nhánh</button></div>
 <div id="ot"></div></div>
@@ -215,7 +206,7 @@ new ResizeObserver(()=>{const v=$('#v');rd.setSize(v.clientWidth,v.clientHeight)
 const tc=new THREE.TransformControls(cam,rd.domElement);tc.setSize(1.3);scene.add(tc);
 let selObj=null,skh=null,showSk=false,open=new Set(),bh=null,lastDrag=0;
 tc.addEventListener('dragging-changed',e=>{oc.enabled=!e.value;lastDrag=Date.now()});
-tc.addEventListener('objectChange',()=>{if(selObj&&selObj.isSkinnedMesh){selObj.updateMatrix();selObj.updateMatrixWorld(true);if(selObj.skeleton)selObj.skeleton.update()}if(bh)bh.update();if(selObj&&selObj.isMesh&&!selObj.isSkinnedMesh)syncStaticTransform(true)});
+tc.addEventListener('objectChange',()=>{if(selObj&&selObj.isSkinnedMesh){selObj.updateMatrix();selObj.updateMatrixWorld(true);if(selObj.skeleton)selObj.skeleton.update()}if(bh)bh.update();});
 (function a(){requestAnimationFrame(a);oc.update();if(bh)bh.update();rd.render(scene,cam)})();
 let multi=new Set(),multiMode=false;const piv=new THREE.Object3D();scene.add(piv);
 const hist=[],redoS=[];
@@ -244,12 +235,8 @@ function selectObj(o){fitPart=null;
  if(!o.userData._t)o.userData._t={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()};
  tc.attach(o);for(let p=o.parent;p&&p!==world;p=p.parent)open.add(p.uuid);
  if(o.isMesh){bh=new THREE.BoxHelper(o,0x8f74ff);scene.add(bh)}
- $('#oi').textContent=(o.name||o.type)+' · '+o.type;$('#rn').value=o.name;if(o.isMesh&&!o.isSkinnedMesh)syncStaticTransform();outline();const s=document.querySelector('#ot .sel');if(s)s.scrollIntoView({block:'nearest'})}
+ $('#oi').textContent=(o.name||o.type)+' · '+o.type;$('#rn').value=o.name;outline();const s=document.querySelector('#ot .sel');if(s)s.scrollIntoView({block:'nearest'})}
 function resetT(){const o=selObj,t=o&&o.userData._t;if(!t)return;o.position.copy(t.p);o.quaternion.copy(t.q);o.scale.copy(t.s)}
-function staticMeshTarget(){const o=selObj;if(!o||!o.isMesh||o.isSkinnedMesh){log('Hãy chọn một Static Mesh không có skin.');return null}return o}
-function syncStaticTransform(silent=false){const o=staticMeshTarget();if(!o)return;const r=new THREE.Euler().setFromQuaternion(o.quaternion,'XYZ'),s=o.scale;[['srx',THREE.MathUtils.radToDeg(r.x)],['sry',THREE.MathUtils.radToDeg(r.y)],['srz',THREE.MathUtils.radToDeg(r.z)],['ssx',s.x],['ssy',s.y],['ssz',s.z]].forEach(([id,v])=>$('#'+id).value=Number(v.toFixed(5)));if(!silent)log('Đã đọc transform: '+o.name)}
-function setStaticTransform(){const o=staticMeshTarget();if(!o)return;const a=cap(o),v=id=>Number($('#'+id).value);if(['srx','sry','srz','ssx','ssy','ssz'].some(id=>!Number.isFinite(v(id)))){log('Giá trị transform không hợp lệ.');return}o.rotation.set(THREE.MathUtils.degToRad(v('srx')),THREE.MathUtils.degToRad(v('sry')),THREE.MathUtils.degToRad(v('srz')),'XYZ');o.scale.set(v('ssx'),v('ssy'),v('ssz'));o.updateMatrix();o.updateMatrixWorld(true);const b=cap(o);push('Static Mesh Transform '+o.name,()=>put(o,a),()=>put(o,b));if(bh)bh.update();log('Đã áp dụng transform cho '+o.name)}
-function bakeStaticTransform(){const o=staticMeshTarget();if(!o)return;o.updateMatrix();const M=o.matrix.clone(),g=o.geometry.clone(),N=new THREE.Matrix3().getNormalMatrix(M),L=new THREE.Matrix3().setFromMatrix4(M);if(g.attributes.position)g.attributes.position.applyMatrix4(M);if(g.attributes.normal)g.attributes.normal.applyNormalMatrix(N);if(g.attributes.tangent){const t=g.attributes.tangent;for(let i=0;i<t.count;i++){const v=new THREE.Vector3(t.getX(i),t.getY(i),t.getZ(i)).applyMatrix3(L).normalize();t.setXYZ(i,v.x,v.y,v.z)}t.needsUpdate=true}for(const [kind,attrs] of Object.entries(g.morphAttributes||{})){for(const a of attrs){if(kind==='position'||kind==='normal'){const m=kind==='normal'?N:L;for(let i=0;i<a.count;i++){const v=new THREE.Vector3(a.getX(i),a.getY(i),a.getZ(i)).applyMatrix3(m);a.setXYZ(i,v.x,v.y,v.z)}a.needsUpdate=true}}}g.computeBoundingBox();g.computeBoundingSphere();const oldG=o.geometry,old=cap(o);o.geometry=g;o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrixWorld(true);push('Bake Static Mesh '+o.name,()=>{o.geometry=oldG;put(o,old)},()=>{o.geometry=g;o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1)});if(bh)bh.update();syncStaticTransform();log('Đã bake transform vào geometry của '+o.name)}
 function delSelOld(){const o=selObj;if(!o)return;if(o.isBone){dropBones(new Set([o]));return}if(o===base){log('Không xóa model gốc.');return}
  selectObj(null);const par=o.parent,pp=parts.slice(),ps=sel;par&&par.remove(o);parts=parts.filter(p=>p.o!==o&&!p.nodes.includes(o));if(sel&&!parts.includes(sel))sel=parts[0]||null;push('Xóa '+o.name,()=>{par&&par.add(o);parts=pp;sel=ps},()=>{o.parent&&o.parent.remove(o);parts=parts.filter(p=>p.o!==o&&!p.nodes.includes(o))});refresh()}
 const ico=o=>o.isBone?'🦴':o.isMesh?'▲':o.isGroup||o.isScene?'▣':'◇';
