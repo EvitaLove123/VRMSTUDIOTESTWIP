@@ -233,8 +233,8 @@ const isIn=(o,r)=>{for(let a=o;a;a=a.parent)if(a===r)return true;return false};
 function selectObj(o){fitPart=null;
  if(o&&o.isSkinnedMesh){const q=parts.find(x=>x.nodes.includes(o)||isIn(o,x.o));
   if(q&&q.bound){fitSelect(q);return}
-  if(q&&!q.bound&&q.o.parent){log('Mesh có xương đi theo khung xương: đã chọn cả phần "'+q.name+'" để di chuyển/xoay/scale.');o=q.o}
-  else log('Mesh này bám theo xương nên gizmo không làm nó dịch chuyển. Hãy chọn xương hoặc phần chứa nó trong Outliner.')}
+  if(!o.matrixAutoUpdate){o.matrix.decompose(o.position,o.quaternion,o.scale);o.matrixAutoUpdate=true;o.updateMatrix()}
+  log('Đã chọn SkinnedMesh "'+(o.name||'')+'". Dùng nút Di chuyển để kéo trực tiếp mesh; skin và bone được giữ nguyên.');}
  selObj=o;multi=o?new Set([o]):new Set();if(bh){scene.remove(bh);bh=null}
  if(!o){tc.detach();$('#oi').textContent='Chạm vào model hoặc một dòng để chọn.';outline();return}
  if(!o.userData._t)o.userData._t={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()};
