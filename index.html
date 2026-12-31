@@ -215,7 +215,7 @@ new ResizeObserver(()=>{const v=$('#v');rd.setSize(v.clientWidth,v.clientHeight)
 const tc=new THREE.TransformControls(cam,rd.domElement);tc.setSize(1.3);scene.add(tc);
 let selObj=null,skh=null,showSk=false,open=new Set(),bh=null,lastDrag=0;
 tc.addEventListener('dragging-changed',e=>{oc.enabled=!e.value;lastDrag=Date.now()});
-tc.addEventListener('objectChange',()=>{if(bh)bh.update();if(selObj&&selObj.isMesh&&!selObj.isSkinnedMesh)syncStaticTransform(true)});
+tc.addEventListener('objectChange',()=>{if(selObj&&selObj.isSkinnedMesh){selObj.updateMatrix();selObj.updateMatrixWorld(true);if(selObj.skeleton)selObj.skeleton.update()}if(bh)bh.update();if(selObj&&selObj.isMesh&&!selObj.isSkinnedMesh)syncStaticTransform(true)});
 (function a(){requestAnimationFrame(a);oc.update();if(bh)bh.update();rd.render(scene,cam)})();
 let multi=new Set(),multiMode=false;const piv=new THREE.Object3D();scene.add(piv);
 const hist=[],redoS=[];
