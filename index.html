@@ -234,7 +234,11 @@ function selectObj(o){fitPart=null;
  if(o&&o.isSkinnedMesh){const q=parts.find(x=>x.nodes.includes(o)||isIn(o,x.o));
   if(q&&q.bound){fitSelect(q);return}
   if(!o.matrixAutoUpdate){o.matrix.decompose(o.position,o.quaternion,o.scale);o.matrixAutoUpdate=true;o.updateMatrix()}
-  log('Đã chọn SkinnedMesh "'+(o.name||'')+'". Dùng nút Di chuyển để kéo trực tiếp mesh; skin và bone được giữ nguyên.');}
+  /* Allow the mesh node transform to move independently of its skeleton. */
+  o.bindMode=THREE.DetachedBindMode;
+  if(o.bindMatrixInverse&&o.bindMatrix)o.bindMatrixInverse.copy(o.bindMatrix).invert();
+  o.updateMatrixWorld(true);
+  log('Đã chọn SkinnedMesh "'+(o.name||'')+'" ở chế độ transform độc lập; skin và bone được giữ nguyên.');}
  selObj=o;multi=o?new Set([o]):new Set();if(bh){scene.remove(bh);bh=null}
  if(!o){tc.detach();$('#oi').textContent='Chạm vào model hoặc một dòng để chọn.';outline();return}
  if(!o.userData._t)o.userData._t={p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()};
